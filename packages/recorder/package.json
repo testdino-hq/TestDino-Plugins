@@ -1,0 +1,31 @@
+{
+  "name": "@testdino/recorder",
+  "version": "0.1.0",
+  "description": "A browser that agents drive and that records everything needed to reproduce a bug: video, trace, actions, API calls, console, app state, build and Sentry links.",
+  "type": "module",
+  "bin": {
+    "testdino-recorder": "src/cli.mjs"
+  },
+  "exports": {
+    ".": "./src/index.mjs"
+  },
+  "files": [
+    "src"
+  ],
+  "scripts": {
+    "test": "node --test tests/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "peerDependencies": {
+    "@playwright/test": ">=1.49"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/testdino-hq/TestDino-Plugins",
+    "directory": "packages/recorder"
+  },
+  "homepage": "https://testdino.com",
+  "license": "MIT"
+}

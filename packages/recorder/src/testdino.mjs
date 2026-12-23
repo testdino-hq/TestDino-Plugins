@@ -105,11 +105,16 @@ export function connect(env = process.env) {
 // ----------------------------------------------------------- playwright
 
 export function loadPlaywright(cwd) {
-  try {
-    return createRequire(path.join(cwd, 'package.json'))('@playwright/test');
-  } catch {
-    throw new UsageError('@playwright/test is not installed here. Run this from the folder that has it, or run: npm i -D @playwright/test');
+  // The project's own Playwright first, so the recorder uses the browsers the project already has.
+  // Then the one installed next to the recorder, as in the Claude Desktop bundle.
+  for (const from of [path.join(cwd, 'package.json'), import.meta.url]) {
+    try {
+      return createRequire(from)('@playwright/test');
+    } catch {
+      // Try the next place.
+    }
   }
+  throw new UsageError('@playwright/test is not installed here. Run this from the folder that has it, or run: npm i -D @playwright/test');
 }
 
 export const profileDir = (name) => {

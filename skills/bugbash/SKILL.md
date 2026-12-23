@@ -8,7 +8,7 @@ argument-hint: "[area, URL, or nothing for the current diff]"
 
 Area to test: $ARGUMENTS (empty means the current diff)
 
-`bugbash.mjs` below is `scripts/bugbash.mjs` next to this file (in Claude Code: `${CLAUDE_SKILL_DIR}/scripts/bugbash.mjs`). Run it with `node` from the folder that holds `playwright.config.*`. It prints JSON. It owns the proof rule and the baseline file, `.testdino/bugbash.json`: never edit the `findings` there by hand, and never overrule its verdict. `record.mjs`, in the same folder, is the recording browser. Both need `@playwright/test` in the project, and send evidence to TestDino when `TESTDINO_PAT` and `TESTDINO_PROJECT_ID` are set.
+`bugbash.mjs` below is `scripts/bugbash.mjs` next to this file (in Claude Code: `${CLAUDE_SKILL_DIR}/scripts/bugbash.mjs`). Run it with `node` from the folder that holds `playwright.config.*`. It prints JSON. It owns the proof rule and the baseline file, `.testdino/bugbash.json`: never edit the `findings` there by hand, and never overrule its verdict. `record.mjs`, in the same folder, is the recording browser (the `@testdino/recorder` package in `packages/recorder` of this plugin). Both need `@playwright/test` in the project, and send evidence to TestDino when `TESTDINO_PAT` and `TESTDINO_PROJECT_ID` are set.
 
 ## Rules for the whole run
 
@@ -42,7 +42,7 @@ Ask for one yes to that plan. It covers the actions listed there for this run, s
 
 **Replay the baseline first.** If it has findings, get the tracker state of each ticket with `get_external_issue`, then run `bugbash.mjs replay --closed KEY1,KEY2` with the closed ones. Keep the labels for step 5. Do not explore those bugs again.
 
-**Every scenario runs in the recording browser.** It saves the video, and for each step a screenshot, the API calls and the console, and streams them to the TestDino session while you work. If TestDino is writable, first call `create_session` with the plan as its `mission`, `sessionType: "Exploratory"` and `tags: ["bugbash"]`, and tell the user they can watch it live there (`start` returns a `watch` link when `TESTDINO_APP_URL` is set). Use only the TestDino server and project named in the plan.
+**Every scenario runs in the recording browser, never in another browser tool:** what happens elsewhere is not recorded and cannot be reproduced later. It saves the video, the trace, every click and input in order, the build under test, and for each step a screenshot, the API calls and the console, and streams them to the TestDino session while you work. If TestDino is writable, first call `create_session` with the plan as its `mission`, `sessionType: "Exploratory"` and `tags: ["bugbash"]`, and tell the user they can watch it live there (`start` returns a `watch` link when `TESTDINO_APP_URL` is set). Use only the TestDino server and project named in the plan.
 
 One recording per scenario:
 
@@ -59,7 +59,11 @@ node record.mjs finish <recording> --status failed --expected "The total stays $
 - Each reply has the page as text, the API calls, the path of the screenshot, and `signals`. Open the screenshot when looks matter. **Read every signal**: an API error or an uncaught error behind a screen that looks fine is a bug to check, not noise.
 - Type secrets with `env('NAME')` only, never as text in the code. Their values are removed from every log.
 - `finish` adds the finding to the session by itself. Do not add it again with `add_session_finding`. Use `passed` when the scenario worked, `failed` for a bug, `blocked` when it could not be tested.
-- Start a recording right before its first action and finish it right after its last one. An open recording keeps filming, so do the thinking and the writing between recordings.
+- When you see a bug in the middle of a scenario, pin it at once with `record.mjs mark-bug <recording> "<what is broken>" --expected <text> --actual <text> [--severity low|medium|high|critical]`, before the page changes. It saves the screen, the app state (storage keys, cookie names, and whatever the app exposes as `window.__TESTDINO_STATE__`) and a `fingerprint`. One recording can hold several bugs. Two bugs with the same fingerprint `id` are the same bug, unless it says `weak`: then nothing failed technically and only the steps can tell them apart.
+- Start a recording right before its first action and finish it right after its last one. An open recording keeps filming, so do the thinking and the writing between recordings. One left open finishes itself as `blocked` after 15 minutes without a command (`--idle <minutes>` on `start` changes that), and keeps its evidence.
+- If you were interrupted or restarted, run `record.mjs open` first: it lists the recordings still running here, so you continue or finish them and do not start again.
+- A bug pinned by mistake is taken back with `record.mjs unpin-bug <recording> <bug number>` while the recording is open. Read the step result before pinning, so this stays rare.
+- `record.mjs context <recording>` prints a finished recording as one bundle: steps with their code, actions, bugs, failed calls, errors, app state, build and Sentry links. Read it before writing the test in step 4, and hand it to whoever fixes the bug.
 
 **Apps that need a sign-in.** When a test account's password is in the environment, sign in inside a step with `env()`. For SSO or a company gateway, run `record.mjs login --profile <name> --url <url>` in the background and ask the user to sign in and quit that Chrome window. Then use `--profile <name>` with `start`, and with `confirm` in step 4. Never read or copy cookies from the user's own browser profile. If the app still refuses, use Claude in Chrome, record scenarios with `add_session_finding`, and say plainly that they have no video.
 

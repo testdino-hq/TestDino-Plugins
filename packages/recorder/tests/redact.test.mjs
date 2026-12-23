@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { redact } from '../skills/bugbash/scripts/testdino.mjs';
+import { redact } from '../src/testdino.mjs';
 
 const hidden = [
   ['known value', 'typed hunter2-long here', ['hunter2-long']],

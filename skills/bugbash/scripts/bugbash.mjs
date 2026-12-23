@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { connect, exportState, UsageError } from './testdino.mjs';
+import { connect, exportState, UsageError } from '../../../packages/recorder/src/testdino.mjs';
 
 export const LEDGER = path.join('.testdino', 'bugbash.json');
 const AUTONOMY = ['report', 'log', 'fix'];

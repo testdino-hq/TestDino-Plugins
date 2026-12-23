@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { cleanHeaders, forStep, phases } from '../skills/bugbash/scripts/network.mjs';
+import { cleanHeaders, forStep, phases } from '../src/network.mjs';
 
 test('credential headers keep their name and lose their value', () => {
   const secret = ['Authorization', 'Cookie', 'set-cookie', 'X-Api-Key', 'x-csrf-token', 'X-Session-Id', 'x-amz-signature'];
